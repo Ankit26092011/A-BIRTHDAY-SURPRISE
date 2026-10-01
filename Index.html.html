@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For Appu 💗</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030003;font-family:Arial,sans-serif}
+body{color:#ffd1e8}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#stars{z-index:0}
+#main{z-index:1}
+#hearts{z-index:2;pointer-events:none}
+.vignette{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at center,transparent 35%,rgba(0,0,0,.58) 100%)}
+.content{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:20px}
+.small{font-size:clamp(13px,2vw,18px);letter-spacing:5px;text-transform:uppercase;opacity:.8;animation:fadePulse 3s ease-in-out infinite}
+#loveText{font-size:clamp(34px,7vw,78px);font-weight:900;letter-spacing:4px;margin:12px 0 2px;text-shadow:0 0 8px #ff5ca8,0 0 24px #ff1590,0 0 55px #ff1590;animation:lovePulse 2s ease-in-out infinite}
+#appu{font-size:clamp(50px,12vw,130px);font-weight:900;line-height:.95;margin:10px 0;color:#ff9dca;text-shadow:0 0 8px #fff,0 0 22px #ff4da6,0 0 55px #ff008c;animation:appu 2.4s ease-in-out infinite}
+#birthday{font-size:clamp(20px,4vw,38px);font-weight:700;letter-spacing:2px;text-shadow:0 0 14px #ff4da6;animation:fadePulse 2.8s ease-in-out infinite}
+.hint{margin-top:18px;font-size:12px;letter-spacing:2px;opacity:.55}
+#replay{pointer-events:auto;border:1px solid #ff6eb5;background:rgba(255,40,140,.12);color:#ffd6e9;border-radius:999px;padding:10px 20px;font-size:14px;cursor:pointer;box-shadow:0 0 18px rgba(255,60,160,.35);margin-top:18px;transition:.25s}
+#replay:hover{transform:scale(1.06);background:rgba(255,40,140,.25);box-shadow:0 0 30px rgba(255,60,160,.6)}
+@keyframes lovePulse{0%,100%{transform:scale(1);opacity:.88}50%{transform:scale(1.045);opacity:1}}
+@keyframes appu{0%,100%{transform:scale(1) rotate(-1deg)}50%{transform:scale(1.07) rotate(1deg)}}
+@keyframes fadePulse{0%,100%{opacity:.55}50%{opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<canvas id="main"></canvas>
+<canvas id="hearts"></canvas>
+<div class="vignette"></div>
+
+<div class="content">
+  <div class="small">A little birthday magic for</div>
+  <div id="loveText">I LOVE YOU</div>
+  <div id="appu">APPU</div>
+  <div id="birthday">♡ Happy Birthday! ♡</div>
+  <div class="hint">watch the magic grow • forever looping</div>
+  <button id="replay">↻ Replay Animation ♥</button>
+</div>
+
+<script>
+const stars=document.getElementById("stars"), main=document.getElementById("main"), hearts=document.getElementById("hearts");
+const sctx=stars.getContext("2d"), ctx=main.getContext("2d"), hctx=hearts.getContext("2d");
+let W,H,DPR,petals=[],floating=[],start=performance.now(),treeProgress=0,resetAt=0;
+
+function resize(){
+  DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  for(const [c,x] of [[stars,sctx],[main,ctx],[hearts,hctx]]){
+    c.width=W*DPR;c.height=H*DPR;c.style.width=W+"px";c.style.height=H+"px";
+    x.setTransform(DPR,0,0,DPR,0,0);
+  }
+  makeParticles();
+}
+addEventListener("resize",resize);
+
+function rand(a,b){return a+Math.random()*(b-a)}
+function makeParticles(){
+  petals=[]; floating=[];
+  const n=Math.min(170,Math.floor(W*H/6500));
+  for(let i=0;i<n;i++) petals.push({x:rand(0,W),y:rand(0,H),r:rand(.4,1.8),a:rand(.2,.9),tw:rand(0,6)});
+  for(let i=0;i<105;i++) floating.push({
+    x:rand(0,W), y:rand(H,H+H), size:rand(5,18), speed:rand(.25,1.15),
+    drift:rand(-.45,.45), rot:rand(0,6.28), spin:rand(-.025,.025),
+    hue:rand(320,345), phase:rand(0,6.28)
+  });
+}
+
+function drawStars(t){
+  sctx.clearRect(0,0,W,H);
+  const g=sctx.createRadialGradient(W*.5,H*.45,0,W*.5,H*.5,Math.max(W,H)*.75);
+  g.addColorStop(0,"#25051b");g.addColorStop(.45,"#090108");g.addColorStop(1,"#000");
+  sctx.fillStyle=g;sctx.fillRect(0,0,W,H);
+  for(const p of petals){
+    const glow=.5+.5*Math.sin(t*.0015+p.tw);
+    sctx.globalAlpha=p.a*(.65+.35*glow);
+    sctx.fillStyle="#ff9dcc";
+    sctx.beginPath();sctx.arc(p.x,p.y,p.r,0,Math.PI*2);sctx.fill();
+  }
+  sctx.globalAlpha=1;
+}
+
+function branch(x,y,len,angle,depth,alpha){
+  if(depth<=0 || len<3)return;
+  const ex=x+Math.cos(angle)*len, ey=y+Math.sin(angle)*len;
+  ctx.strokeStyle=`rgba(112,55,45,${alpha})`;
+  ctx.lineWidth=Math.max(1,depth*.55);
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+  const sway=Math.sin(performance.now()*.001+depth)*.012;
+  branch(ex,ey,len*.78,angle-.34+sway,depth-1,alpha*.94);
+  branch(ex,ey,len*.78,angle+.34+sway,depth-1,alpha*.94);
+  if(depth<=2){
+    const pulse=.5+.5*Math.sin(performance.now()*.002+ex*.02);
+    drawFlower(ex,ey,2.5+depth*.9,pulse);
+  }
+}
+function drawFlower(x,y,r,p){
+  ctx.save();ctx.translate(x,y);
+  for(let i=0;i<5;i++){
+    ctx.rotate(Math.PI*2/5);
+    ctx.fillStyle=`rgba(255,${105+Math.floor(p*75)},${170+Math.floor(p*55)},${.55+.4*p})`;
+    ctx.beginPath();ctx.ellipse(0,-r*.9,r*.58,r,0,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle="#ffd36b";ctx.beginPath();ctx.arc(0,0,r*.28,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+
+function heartPath(c,x,y,size){
+  c.save();c.translate(x,y);c.beginPath();c.moveTo(0,size*.32);
+  c.bezierCurveTo(-size*1.1,-size*.35,-size*.55,-size*.95,0,-size*.38);
+  c.bezierCurveTo(size*.55,-size*.95,size*1.1,-size*.35,0,size*.32);c.closePath();c.restore();
+}
+
+function drawMathHeart(t){
+  // Large animated heart made from continuously moving "I love you" text.
+  const cx=W*.69, cy=H*.31;
+  const base=Math.min(W,H)*.012;
+  const pulse=1+.055*Math.sin(t*.0025);
+  const sweep=(t*.00055)%(Math.PI*2);
+
+  ctx.save();
+  ctx.globalCompositeOperation="lighter";
+
+  // Several glowing heart layers
+  for(let layer=0; layer<6; layer++){
+    const sc=base*(1+layer*.065)*pulse;
+    const count=105;
+    const visible=Math.floor(((t*.075)%count)+35);
+
+    for(let i=0;i<Math.min(visible,count);i++){
+      const a=i*Math.PI*2/count;
+      const x=16*Math.pow(Math.sin(a),3);
+      const y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));
+
+      // Slowly orbit the text around the heart
+      const orbit=Math.sin(t*.0007+i*.12)*1.4;
+      const px=cx+x*sc+Math.cos(a+sweep)*orbit;
+      const py=cy+y*sc+Math.sin(a+sweep)*orbit;
+
+      ctx.save();
+      ctx.translate(px,py);
+      ctx.rotate(a+Math.PI/2+Math.sin(t*.001+i)*.08);
+      ctx.font=`bold ${Math.max(7,sc*.48)}px Arial`;
+      ctx.textAlign="center";
+      ctx.textBaseline="middle";
+      ctx.fillStyle=`hsla(${326+layer*5},100%,${70+layer*4}%,${.78-layer*.09})`;
+      ctx.shadowBlur=10+layer*2;
+      ctx.shadowColor="#ff279c";
+      ctx.fillText("I love you",0,0);
+      ctx.restore();
+    }
+  }
+
+  // Bright beating center heart
+  const centerSize=Math.min(W,H)*.012*(1+.16*Math.sin(t*.004));
+  drawSmallHeart(ctx,cx,cy,centerSize,"#ff6fbb");
+
+  ctx.restore();
+}
+function drawMain(t){
+  ctx.clearRect(0,0,W,H);
+  // Tree on left
+  const baseX=W*.22, baseY=H*.83;
+  const treeScale=Math.min(W,H)/700;
+  ctx.save();ctx.lineCap="round";
+  ctx.strokeStyle="#63352d";ctx.lineWidth=10*treeScale;
+  ctx.beginPath();ctx.moveTo(baseX,baseY);ctx.quadraticCurveTo(baseX-10*treeScale,baseY-130*treeScale,baseX+8*treeScale,baseY-270*treeScale);ctx.stroke();
+  const p=(Math.sin((t-start)/1800-Math.PI/2)+1)/2;
+  const maxDepth=1+Math.floor(p*5);
+  branch(baseX+5*treeScale,baseY-125*treeScale,115*treeScale,-Math.PI/2,maxDepth,.95);
+  branch(baseX+7*treeScale,baseY-210*treeScale,82*treeScale,-1.9,maxDepth-1,.85);
+  branch(baseX+5*treeScale,baseY-205*treeScale,85*treeScale,-1.25,maxDepth-1,.85);
+  ctx.restore();
+  drawMathHeart(t);
+  // central glow
+  const rg=ctx.createRadialGradient(W*.5,H*.68,0,W*.5,H*.68,Math.min(W,H)*.3);
+  rg.addColorStop(0,"rgba(255,30,150,.10)");rg.addColorStop(1,"rgba(255,0,120,0)");
+  ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+}
+
+function drawSmallHeart(c,x,y,s,color){
+  c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillStyle=color;
+  c.shadowBlur=12;c.shadowColor=color;c.fillRect(-s*.5,-s*.5,s,s);
+  c.restore();
+}
+
+function drawFloating(t){
+  hctx.clearRect(0,0,W,H);
+
+  // Continuous heart rain: every heart wraps back to the top.
+  for(const f of floating){
+    f.y += f.speed*1.55;
+    f.x += Math.sin(t*.0014+f.phase)*.45 + f.drift*.12;
+    f.rot += f.spin;
+
+    if(f.y > H+45){
+      f.y=-45-rand(0,180);
+      f.x=rand(-20,W+20);
+      f.speed=rand(.35,1.35);
+      f.size=rand(5,19);
+    }
+
+    const twinkle=.65+.35*Math.sin(t*.003+f.phase);
+    const alpha=.28+.62*twinkle;
+
+    hctx.save();
+    hctx.translate(f.x,f.y);
+    hctx.rotate(f.rot);
+    hctx.globalAlpha=alpha;
+
+    const grad=hctx.createRadialGradient(0,0,0,0,0,f.size*1.5);
+    grad.addColorStop(0,`hsla(${f.hue},100%,96%,1)`);
+    grad.addColorStop(.45,`hsla(${f.hue},100%,72%,1)`);
+    grad.addColorStop(1,`hsla(${f.hue},100%,55%,.15)`);
+    hctx.fillStyle=grad;
+    hctx.shadowBlur=10+f.size*.7;
+    hctx.shadowColor="#ff269c";
+
+    hctx.beginPath();
+    hctx.moveTo(0,f.size*.42);
+    hctx.bezierCurveTo(-f.size*1.05,-f.size*.22,-f.size*.58,-f.size*1.02,0,-f.size*.43);
+    hctx.bezierCurveTo(f.size*.58,-f.size*1.02,f.size*1.05,-f.size*.22,0,f.size*.42);
+    hctx.fill();
+
+    hctx.restore();
+  }
+
+  // A second layer of tiny glowing "rain drops"
+  for(let i=0;i<38;i++){
+    const x=(i*97 + t*.018) % (W+80)-40;
+    const y=(i*137 + t*(.07+i%4*.012))%(H+80)-40;
+    hctx.globalAlpha=.25+.2*Math.sin(t*.003+i);
+    hctx.fillStyle="#ffb4da";
+    hctx.beginPath();
+    hctx.arc(x,y,1.2+(i%3),0,Math.PI*2);
+    hctx.fill();
+  }
+  hctx.globalAlpha=1;
+}
+function loop(t){
+  drawStars(t);drawMain(t);drawFloating(t);
+  requestAnimationFrame(loop);
+}
+document.getElementById("replay").onclick=()=>{
+  const now=performance.now();
+  start=now; treeProgress=0;
+  floating.forEach(f=>{f.y=rand(-H,H);f.x=rand(0,W);});
+  document.getElementById("loveText").animate(
+    [{transform:"scale(1)"},{transform:"scale(1.18)"},{transform:"scale(1)"}],
+    {duration:700,easing:"ease-out"}
+  );
+};
+resize();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
